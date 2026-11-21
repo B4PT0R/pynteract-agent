@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pynteract-agent"
+version = "0.1.0"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+description = "An AI agent inhabiting a shared interactive Python session"
+requires-python = ">=3.12"
+dependencies = [
+    "b4pt0r-the-framework>=0.3.3,<0.4",
+    "modict>=0.5",
+    "pynteract>=1.4.1",
+]
+
+[project.scripts]
+py-agent = "pynteract_agent.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["pynteract_agent*"]
+
+[tool.setuptools.package-data]
+pynteract_agent = ["prompts/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
+pythonpath = ["."]
+markers = [
+    "agentic: empirical checks for evolving agent behavior",
+    "live: exercises the authenticated Codex backend (opt in with PY_AGENT_LIVE_TESTS=1)",
+]

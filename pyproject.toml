@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pynteract-agent"
-version = "0.1.0"
+version = "0.1.1"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 description = "An AI agent inhabiting a shared interactive Python session"
 requires-python = ">=3.12"
 dependencies = [
-    "b4pt0r-the-framework>=0.3.3",
+    "b4pt0r-the-framework>=0.3.4",
     "modict>=0.5",
-    "pynteract>=1.4.1",
+    "pynteract>=1.5.0",
 ]
 
 [project.scripts]

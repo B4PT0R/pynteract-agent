@@ -5,7 +5,7 @@ and agent work with the same Python objects, execution engine and stream hooks.
 There is no second interpreter, background agent loop or hidden input session.
 
 Distribution: `pynteract-agent`. Import: `pynteract_agent`. Terminal: `py-agent`.
-Requires Python 3.12+, Pynteract 1.4.1+, and The Framework 0.3.3+.
+Requires Python 3.12+, Pynteract 1.5.0+, and The Framework 0.3.4+.
 To install from this checkout, run `python -m pip install .` in your environment.
 If a required dependency version is only available as source, install that checkout
 in the same environment first.

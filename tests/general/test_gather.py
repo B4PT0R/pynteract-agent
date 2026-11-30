@@ -295,6 +295,7 @@ async def test_gather_releases_the_busy_shell_on_deadline_or_branch_cancellation
 async def test_failed_batch_does_not_publish_an_already_completed_outcome():
     backend = Backend()
     done = asyncio.Event()
+    shared = []
 
     async def fail_after_first_completion():
         await done.wait()
@@ -303,10 +304,17 @@ async def test_failed_batch_does_not_publish_an_already_completed_outcome():
     backend.hooks["failed branch"] = fail_after_first_completion
     backend.scripts.update({
         "parent": (
-            "try:\n    await py.gather(py.request('ok branch'), py.request('failed branch'))\n"
-            "except* ValueError:\n    py.end_turn(42)"
+            "shared = py.call_params['shared']\n"
+            "try:\n"
+            "    await py.gather(py.request('ok branch', shared=shared), py.request('failed branch'))\n"
+            "except* ValueError:\n"
+            "    assert shared == ['mutated']\n"
+            "    py.end_turn(42)"
         ),
-        "ok branch": "py.end_turn(None, summary='must not join')",
+        "ok branch": (
+            "py.call_params['shared'].append('mutated')\n"
+            "py.end_turn(None, summary='must not join')"
+        ),
     })
     async with backend.agent() as py:
         def completed(event):
@@ -314,7 +322,8 @@ async def test_failed_batch_does_not_publish_an_already_completed_outcome():
                 done.set()
 
         py.events.on("turn.completed", completed)
-        assert await asyncio.wait_for(py("parent"), 2) == 42
+        assert await asyncio.wait_for(py("parent", shared=shared), 2) == 42
         assert done.is_set()
+        assert shared == ["mutated"]
         assert "Nested turn outcome:" not in str(py.session.history)
         assert "must not join" not in str(py.session.history)

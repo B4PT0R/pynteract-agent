@@ -53,21 +53,26 @@ class Attachment:
             if previous.get("py") is self.agent:
                 del previous["py"]
 
-        with self._namespace_change(rebind):
+        with self._namespace_change(rebind, changed=candidate is not previous):
             yield
 
     @contextmanager
-    def _namespace_change(self, rebind):
+    def _namespace_change(self, rebind, *, changed=True):
         conversation = self.agent._conversation
         # A turn can be active while the Shell itself is idle (awaiting I/O).
         with conversation.exclusive():
+            if not changed:
+                yield
+                return
             generation = self.shell.namespace_generation
+            # A recipe initializer can fail. Prepare before touching the Shell.
+            replacement = self.agent._build_agent()
             try:
                 yield
             finally:
                 if self.shell.namespace_generation != generation:
                     rebind()
-                    conversation.agent = self.agent._build_agent()
+                    conversation.agent = replacement
 
     @staticmethod
     def check_available(shell):

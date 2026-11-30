@@ -11,7 +11,7 @@ license-files = ["LICENSE"]
 description = "An AI agent inhabiting a shared interactive Python session"
 requires-python = ">=3.12"
 dependencies = [
-    "b4pt0r-the-framework>=0.3.3,<0.4",
+    "b4pt0r-the-framework>=0.3.3",
     "modict>=0.5",
     "pynteract>=1.4.1",
 ]

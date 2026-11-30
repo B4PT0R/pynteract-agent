@@ -147,6 +147,43 @@ async def test_one_agent_alternates_native_modes_and_preserves_identity():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("asynchronous", [False, True])
+async def test_script_reuses_an_opaque_callable_returned_by_a_subturn(asynchronous):
+    class Opaque:
+        def __repr__(self):
+            raise AssertionError("opaque input must not be rendered")
+
+    token = Opaque()
+    wait = "await " if asynchronous else ""
+    responses = Responses(
+        [tool(f"use = {wait}py('build function', token=py.call_params['token'])\n"
+              "assert use(5)[1] is py.call_params['token']\npy.end_turn(use)", "parent"), completed()],
+        [tool("def make(token):\n"
+              "    def use(x):\n        return x * 2, token\n"
+              "    return use\n"
+              "py.end_turn(make(py.call_params['token']))", "child"), completed()],
+    )
+    with Shell(namespace={"token": token}, silent=True) as shell:
+        py = make_agent(asynchronous, responses, shell=shell, observe_shell_cells=False)
+        run = shell.arun if asynchronous else shell.run
+        try:
+            code = f"use = {wait}py('delegate', token=token)"
+            response = await run(code) if asynchronous else run(code)
+            assert response.exception is None, response.stderr
+            use = shell.namespace["use"]
+            child = next(run for run in shell.cell_runs if run.cell.code.startswith("def make"))
+            assert use is child.response.result
+            for x in (21, -3):
+                doubled, original = use(x)
+                assert doubled == 2 * x and original is token
+            assert len(responses.requests) == 2
+            assert "def make" not in str(py.session.history)
+            assert_replayable(py.session.history)
+        finally:
+            await py.aclose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asynchronous", [False, True])
 @pytest.mark.parametrize("failure", [RuntimeError("broken"), FalsyError("false-valued exception"), KeyboardInterrupt(), None])
 async def test_stream_failure_or_missing_completion_closes_stream_and_repairs_history(asynchronous, failure):
     responses = Responses(

@@ -467,3 +467,34 @@ async def test_cell_context_controls_are_independent(include_history, observe_li
             shell.run("later_marker = 42")
             assert len(seen) == 1 and seen[0].code == "later_marker = 42"
             assert "new_marker" not in str(agent.session.history)
+
+
+@pytest.mark.parametrize("operation", ["reset", "replace"])
+def test_failed_agent_rebuild_preserves_namespace_and_session(operation):
+    from the_framework.agent import AgentSpec
+
+    fail = False
+
+    def initialize(agent):
+        if fail:
+            raise ValueError("recipe failed")
+
+    with Shell(silent=True) as shell, install(shell, spec=AgentSpec(name="py", initializers=(initialize,))) as py:
+        shell.run("marker = 42")
+        old_namespace, old_session, old_magic = shell.namespace, py.session, shell.magics["py"]
+        generation = shell.namespace_generation
+        candidate = {"new_marker": 17}
+        change = shell.reset_namespace if operation == "reset" else lambda: shell.set_namespace(candidate)
+
+        fail = True
+        with pytest.raises(ValueError, match="recipe failed"):
+            change()
+        assert shell.namespace is old_namespace and old_namespace["marker"] == 42
+        assert shell.namespace_generation == generation
+        assert shell.magics["py"] is old_magic and py.session is old_session
+        assert install(shell) is py and "py" not in candidate
+
+        fail = False
+        change()
+        assert shell.namespace_generation == generation + 1
+        assert py.session is not old_session and install(shell) is py
